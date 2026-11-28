@@ -18,5 +18,8 @@ dist/
 *.pem
 *.key
 
-# Local task brief (not part of the project)
-SPEC.md
+# MkDocs build output
+site/
+
+# Local task briefs (never published)
+SPEC*.md

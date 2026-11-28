@@ -39,10 +39,10 @@ def offline_rebuild(ecosystem: str, kind: str, *, home: Path | None = None) -> t
     if not candidates:
         return False, f"no known cache for ecosystem {ecosystem!r}"
 
-    checked: list[str] = []
     for raw in candidates:
         path = Path(raw).expanduser() if home is None else base / raw.removeprefix("~/")
-        checked.append(str(path))
         if _non_empty_dir(path):
-            return True, f"local cache present ({path})"
-    return False, "no local cache, a network fetch is required (" + ", ".join(checked) + ")"
+            # Report the canonical ``~``-relative location: an absolute home path in a
+            # report (or a screenshot) is noise, and needlessly exposes the user's tree.
+            return True, f"local cache present ({raw})"
+    return False, "no local cache, a network fetch is required (" + ", ".join(candidates) + ")"
