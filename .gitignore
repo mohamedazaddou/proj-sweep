@@ -17,3 +17,6 @@ dist/
 .env.*
 *.pem
 *.key
+
+# Local task brief (not part of the project)
+SPEC.md
