@@ -9,7 +9,7 @@ Git history**.
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-![proj-sweep TUI: artifacts sorted by size, with filters, a project tree and a detail panel](assets/tui.png)
+![proj-sweep TUI: artifacts sorted by size, with filters, a project tree and a detail panel](docs/assets/tui.png)
 
 A destructive tool should be boring: dry-run by default, an explicit perimeter, a
 quarantine option, and an append-only journal. That is the whole design.
