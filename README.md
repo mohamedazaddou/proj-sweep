@@ -1,31 +1,50 @@
 # proj-sweep
 
-Audit one or more project trees and reclaim the disk space held by stale build
-artifacts — `node_modules`, `target/`, `.venv`, `build/`, caches — **without ever touching
-sources or Git history**.
+Audit project trees and reclaim the disk space held by stale build artifacts —
+`node_modules`, `target/`, `.venv`, `build/`, caches — **without ever touching sources or
+Git history**.
+
+[![CI](https://github.com/mohamedazaddou/proj-sweep/actions/workflows/ci.yml/badge.svg)](https://github.com/mohamedazaddou/proj-sweep/actions/workflows/ci.yml)
+[![Docs](https://github.com/mohamedazaddou/proj-sweep/actions/workflows/docs.yml/badge.svg)](https://mohamedazaddou.github.io/proj-sweep/)
+[![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+![proj-sweep TUI: artifacts sorted by size, with filters, a project tree and a detail panel](assets/tui.png)
 
 A destructive tool should be boring: dry-run by default, an explicit perimeter, a
 quarantine option, and an append-only journal. That is the whole design.
 
-```
-$ sweep scan --root ~/projects
-Scan 2026-11-28T12:00:00+00:00 · 1 root(s) · depth 4 · stale >= 30d
-PROJECT                 KIND          ECO     SIZE      AGE  STALE  OFFLINE
-web-app/node_modules    node_modules  node    412.3 MiB  41d  no     yes
-svc/target              target        maven   1.2 GiB    73d  yes    yes
-py-tool/.venv           .venv         python  89.0 MiB   12d  no     yes
-TOTAL 3 artifact(s) · 1.7 GiB · stale 1.2 GiB · 3 project(s)
-```
+**Status:** v0.1.0, source-only — not published on PyPI yet.
+
+## Why
+
+Every developer machine accumulates build directories nobody uses anymore: a
+`node_modules` for a branch that was merged, a `target/` from a build that failed, a
+`.venv` for a Python version that is long gone. Removing them by hand is error-prone,
+and a recursive delete on the wrong path is irreversible.
+
+proj-sweep makes that cleanup a review step instead of a command:
+
+- **Detection by marker file, never by folder name.** A `node_modules/` without a
+  `package.json` next to it is not an artifact.
+- **One safety gate** for every deletion: inside a declared root, not a symlink, no
+  `.git` component, known artifact name.
+- **Dry-run is the default**, and the TUI deletes only after a modal confirmation.
+- **Nothing is silent**: an append-only JSON Lines journal records each executed action.
 
 ## Install
 
 Python 3.12+.
 
 ```bash
-python -m venv .venv && . .venv/bin/activate
-pip install -e ".[dev]"
+pipx install "git+https://github.com/mohamedazaddou/proj-sweep"
+# or: uv tool install "git+https://github.com/mohamedazaddou/proj-sweep"
+# or: pip install "git+https://github.com/mohamedazaddou/proj-sweep"
 sweep --version
 ```
+
+Not on PyPI yet, so install from the repository. Full options in
+[the install guide](https://mohamedazaddou.github.io/proj-sweep/install/).
 
 ## Quick start
 
@@ -36,6 +55,16 @@ sweep scan                              # read-only report
 sweep clean                             # dry-run: what would be removed
 sweep clean --no-dry-run --yes          # actually delete
 sweep tui                               # interactive review
+```
+
+```
+$ sweep scan --root ~/projects
+Scan 2026-11-28T12:00:00+00:00 · 1 root(s) · depth 4 · stale >= 30d
+PROJECT                 KIND          ECO     SIZE      AGE  STALE  OFFLINE
+web-app/node_modules    node_modules  node    412.3 MiB  41d  no     yes
+svc/target              target        maven   1.2 GiB    73d  yes    yes
+py-tool/.venv           .venv         python  89.0 MiB   12d  no     yes
+TOTAL 3 artifact(s) · 1.7 GiB · stale 1.2 GiB · 3 project(s)
 ```
 
 ## Detection: markers, not folder names
@@ -51,9 +80,6 @@ project root only (nested packages are found as their own projects, up to `max_d
 | `pyproject.toml`, `requirements.txt` | `.venv/`, `__pycache__/`, `.pytest_cache/`, `.mypy_cache/`, `.ruff_cache/`, `.tox/` |
 | `Cargo.toml` | `target/` |
 | `go.mod` | local binaries in the project root (ELF/PE/Mach-O magic bytes, executable bit) |
-
-A `node_modules/` directory in a folder without `package.json` is **not** an artifact:
-name-based heuristics are what break repositories.
 
 ### Stale score
 
@@ -97,7 +123,7 @@ On top of that:
 sweep scan  [--root PATH]... [--json] [--export-json FILE] [--export-csv FILE]
             [--max-depth N] [--stale-days N] [--only LIST] [--older-than DUR] [--min-size S]
 sweep clean [same filters] [--dry-run/--no-dry-run] [--yes] [--trash] [--json]
-sweep tui   [same filters] [--dry-run/--no-dry-run]
+sweep tui   [same filters] [--dry-run/--no-dry-run] [--trash]
 sweep journal [--limit N] [--json]
 sweep init  [--force]
 ```
@@ -170,7 +196,7 @@ exit 1 until roots are configured.
                  "project_root": "...", "size_bytes": 8192, "file_count": 12,
                  "mtime": 1700000000.0, "sources_mtime": 1700000100.0, "age_days": 41.2,
                  "stale": true, "rebuild_offline": true,
-                 "rebuild_note": "local cache present (...)"}],
+                 "rebuild_note": "local cache present (~/.npm/_cacache)"}],
   "totals": {"projects": 1, "artifacts": 1, "size_bytes": 8192,
              "stale_size_bytes": 8192, "stale_artifacts": 1},
   "warnings": []
@@ -188,15 +214,20 @@ exit 1 until roots are configured.
 - Restoring a quarantined artifact is manual (`journal` gives the trash path).
 - Portable code, but only tested on Linux (CI is Linux-only).
 
+## Documentation
+
+Full documentation: <https://mohamedazaddou.github.io/proj-sweep/> — install, quick start,
+TUI guide, safety model, CLI and configuration reference, exit codes, limits.
+Technical decisions (data model, journal format, safety invariants, exit codes) are
+recorded in [`docs/decisions.md`](docs/decisions.md).
+
 ## Development
 
 ```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
 scripts/quality_gate.sh .        # ruff check, ruff format --check, mypy, pytest
-pytest -q
 ```
-
-Technical decisions (data model, journal format, safety invariants, exit codes) are
-recorded in [`docs/decisions.md`](docs/decisions.md).
 
 ## License
 
