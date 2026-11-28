@@ -70,6 +70,9 @@ class ConfirmScreen(ModalScreen[bool]):
 class SweepApp(App[None]):
     """Interactive review of a scan report."""
 
+    TITLE = "proj-sweep"
+    SUB_TITLE = "review, select, confirm — nothing is removed without a confirmation"
+
     CSS = """
     Screen { layout: vertical; }
     #body { height: 1fr; }
@@ -80,12 +83,13 @@ class SweepApp(App[None]):
     #filters Input { width: 26; margin-left: 1; }
     #artifacts { height: 1fr; }
     #detail { height: 7; border-top: solid $panel; padding: 0 1; }
-    #progress { height: 1; }
+    #progress { height: 1; display: none; }
     #status { height: 1; padding: 0 1; }
     #confirm-dialog {
         width: 70; height: auto; padding: 1 2;
         border: thick $error; background: $surface;
     }
+    ConfirmScreen { align: center middle; }
     #confirm-title { text-style: bold; }
     #confirm-buttons { height: auto; align-horizontal: right; }
     #confirm-buttons Button { margin-left: 2; }
@@ -359,7 +363,9 @@ class SweepApp(App[None]):
 
     def _start_clean(self, targets: list[Artifact]) -> None:
         self._clean_total = len(targets)
-        self.query_one("#progress", ProgressBar).update(total=len(targets), progress=0)
+        progress = self.query_one("#progress", ProgressBar)
+        progress.display = True
+        progress.update(total=len(targets), progress=0)
         self.query_one("#status", Static).update(f"processing {len(targets)} artifact(s)...")
         self.run_worker(lambda: self._clean_worker(targets), thread=True, exclusive=True)
 
