@@ -41,8 +41,11 @@ def set_tree_mtime(path: Path, timestamp: float) -> None:
         for child in path.iterdir():
             set_tree_mtime(child, timestamp)
         os.utime(path, (timestamp, timestamp))
-    else:
+    elif os.utime in os.supports_follow_symlinks:
         os.utime(path, (timestamp, timestamp), follow_symlinks=False)
+    else:
+        # Windows has no lstat-backed utime: the entry is never a symlink here anyway.
+        os.utime(path, (timestamp, timestamp))
 
 
 def build_tree(base: Path) -> TreeFixture:
@@ -115,7 +118,10 @@ def build_tree(base: Path) -> TreeFixture:
 
 @pytest.fixture
 def tree(tmp_path: Path) -> TreeFixture:
-    return build_tree(tmp_path)
+    # Resolved first: on Windows the temp directory can be handed out in its 8.3 short
+    # form ("RUNNER~1"), while the scanner resolves every root it is given — the two
+    # spellings would then never compare equal in the assertions below.
+    return build_tree(tmp_path.resolve())
 
 
 @pytest.fixture

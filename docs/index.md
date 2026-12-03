@@ -82,11 +82,11 @@ TOTAL 7 artifact(s) · 2.5 GiB · stale 2.0 GiB · 6 project(s)
 
 ## Status
 
-v0.1.0, source-only. It is **not published on PyPI yet**: install from the Git
+v0.1.1, source-only. It is **not published on PyPI yet**: install from the Git
 repository (see [Install](install.md)).
 
-Only Linux is tested (CI is Linux-only); the code is portable but Windows and macOS are
-unverified. Known limits are listed on the [limits page](limits.md).
+Linux and Windows are tested (CI runs both); macOS is unverified. Known limits are listed
+on the [limits page](limits.md).
 
 ## Where to go next
 

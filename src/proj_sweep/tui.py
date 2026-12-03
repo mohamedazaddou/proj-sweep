@@ -410,7 +410,13 @@ class SweepApp(App[None]):
         if report.refused:
             summary += f" · {len(report.refused)} refused/failed"
         self.query_one("#status", Static).update(summary)
-        self.query_one("#detail", Static).update(summary)
+        # A refusal or a failed deletion must say why, not only how many: on Windows this
+        # is where the user sees [WinError 5]/[WinError 32] and the path that blocked it.
+        reasons = [
+            f"{r.status.upper()} {r.path}: {r.reason or 'no reason recorded'}"
+            for r in report.refused
+        ]
+        self.query_one("#detail", Static).update("\n".join([summary, *reasons]))
 
 
 def run_tui(

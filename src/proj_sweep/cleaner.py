@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import secrets
-import shutil
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -13,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import state_dir
+from .fsops import delete_path, long_path, move_path, resolve_existing
 from .models import Artifact
 from .safety import UnsafePathError, validate_target
 
@@ -116,12 +116,12 @@ def _owner_root(path: Path, roots: Sequence[Path]) -> Path | None:
 def _trash_destination(trash_dir: Path, run_id: str, root: Path, resolved: Path) -> Path:
     relative = resolved.relative_to(root)
     destination = trash_dir / run_id / relative
-    if not destination.exists():
+    if not os.path.lexists(long_path(destination)):
         return destination
     suffix = 1
     while True:
         candidate = destination.with_name(f"{destination.name}.{suffix}")
-        if not candidate.exists():
+        if not os.path.lexists(long_path(candidate)):
             return candidate
         suffix += 1
 
@@ -160,10 +160,7 @@ def read_journal(path: Path, limit: int | None = None) -> list[dict[str, Any]]:
 def _remove(resolved: Path) -> None:
     if resolved.is_symlink():
         raise UnsafePathError(f"target became a symlink: {resolved}")
-    if resolved.is_dir():
-        shutil.rmtree(resolved)
-    else:
-        resolved.unlink()
+    delete_path(resolved)
 
 
 def clean_artifacts(
@@ -186,7 +183,7 @@ def clean_artifacts(
     resolved_roots: list[Path] = []
     for root in roots:
         try:
-            resolved_roots.append(Path(root).expanduser().resolve(strict=True))
+            resolved_roots.append(resolve_existing(Path(root).expanduser()))
         except OSError:
             continue
     if not resolved_roots:
@@ -243,8 +240,7 @@ def clean_artifacts(
                 elif trash:
                     try:
                         destination = _trash_destination(quarantine, run_id, owner_root, resolved)
-                        destination.parent.mkdir(parents=True, exist_ok=True)
-                        shutil.move(str(resolved), str(destination))
+                        move_path(resolved, destination)
                     except OSError as exc:
                         result = CleanResult(
                             path=artifact.path,

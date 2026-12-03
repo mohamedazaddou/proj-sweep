@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from typer.testing import CliRunner
 
+from proj_sweep import __version__
 from proj_sweep.cli import app
 
 runner = CliRunner()
@@ -148,7 +149,10 @@ def test_scan_exports_json_and_csv(tree, tmp_path: Path) -> None:
 
 def test_scan_uses_configured_roots(tree, tmp_path: Path) -> None:
     config = tmp_path / "config.toml"
-    config.write_text(f'roots = ["{tree.root}"]\nmax_depth = 4\nstale_days = 30\n')
+    # json.dumps escapes backslashes: a Windows root pasted raw would be read as TOML
+    # escapes ("\Users" -> invalid \U hex value).
+    roots = json.dumps(str(tree.root))
+    config.write_text(f"roots = [{roots}]\nmax_depth = 4\nstale_days = 30\n")
 
     result = runner.invoke(app, ["scan", "--config", str(config), "--json"])
 
@@ -186,10 +190,10 @@ def test_journal_command_prints_entries(tree) -> None:
     records = json.loads(result.stdout)
     assert len(records) == 1
     assert records[0]["status"] == "deleted"
-    assert records[0]["path"].endswith("/svc/target")
+    assert Path(records[0]["path"]).parts[-2:] == ("svc", "target")
 
 
 def test_version_flag() -> None:
     result = runner.invoke(app, ["--version"])
     assert result.exit_code == 0
-    assert "proj-sweep 0.1.0" in result.stdout
+    assert f"proj-sweep {__version__}" in result.stdout
