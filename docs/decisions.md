@@ -14,6 +14,7 @@ responsibility, not by layer:
 | `rules.py` | static knowledge: project markers → artifact names, per ecosystem |
 | `scanner.py` | discovery + measurement + stale scoring (read-only) |
 | `safety.py` | path validation, the only gate before a destructive syscall |
+| `fsops.py` | deletion mechanics: long paths, read-only flags, bounded retry on locks |
 | `cleaner.py` | dry-run, deletion, quarantine, append-only journal |
 | `rebuild.py` | read-only "can this be reinstalled offline?" probe |
 | `config.py` | TOML config, XDG paths, duration/size parsing |

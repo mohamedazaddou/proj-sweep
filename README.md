@@ -14,7 +14,7 @@ Git history**.
 A destructive tool should be boring: dry-run by default, an explicit perimeter, a
 quarantine option, and an append-only journal. That is the whole design.
 
-**Status:** v0.1.0, source-only — not published on PyPI yet.
+**Status:** v0.1.1, source-only — not published on PyPI yet.
 
 ## Why
 
@@ -212,7 +212,7 @@ exit 1 until roots are configured.
 - Global caches (`~/.npm`, `~/.m2`, `~/.cache/pip`, `~/go/pkg/mod`) are **out of scope**:
   the tool never deletes outside a declared root, and those live outside projects.
 - Restoring a quarantined artifact is manual (`journal` gives the trash path).
-- Portable code, but only tested on Linux (CI is Linux-only).
+- Tested on Linux and Windows (CI runs both); macOS is untested.
 
 ## Documentation
 

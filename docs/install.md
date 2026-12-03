@@ -4,7 +4,8 @@
 
 - **Python 3.12 or newer** (the code uses `tomllib`, `Path.is_relative_to` and modern
   typing syntax).
-- Linux. The code is portable, but only Linux is tested — CI runs on `ubuntu-latest`.
+- Linux or Windows. CI runs the full test suite on `ubuntu-latest` and `windows-latest`;
+  macOS is untested.
 - No runtime dependency outside the Python ecosystem: `typer` for the CLI, `textual` for
   the TUI. The engine itself uses only the standard library.
 
@@ -59,7 +60,7 @@ The `dev` extra adds `pytest`, `pytest-asyncio`, `ruff` and `mypy`, which
 ## Verify the install
 
 ```bash
-sweep --version           # proj-sweep 0.1.0
+sweep --version           # proj-sweep 0.1.1
 sweep --help              # shows scan, clean, tui, journal, init
 python -m proj_sweep --version   # same app, module entry point
 ```

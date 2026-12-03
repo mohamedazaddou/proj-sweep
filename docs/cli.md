@@ -102,7 +102,7 @@ The template ships with `roots = []`: no personal path is hard-coded.
 ## `--version`
 
 ```bash
-sweep --version    # proj-sweep 0.1.0
+sweep --version    # proj-sweep 0.1.1
 ```
 
 ## JSON shapes
