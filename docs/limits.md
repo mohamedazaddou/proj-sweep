@@ -49,11 +49,20 @@ Two hardlinked files count twice (once per path). Counting inodes would be close
 disk usage but makes per-project attribution ambiguous — a design choice recorded in
 [Design decisions](decisions.md#d2-scan-data-model).
 
-## Linux only, tested
+## Windows and Linux, both tested
 
-CI runs on `ubuntu-latest`. The code uses only portable APIs (`os.scandir`, `shutil`,
-`pathlib`), but macOS and Windows behaviour — especially case-insensitive filesystems and
-symlink privileges — is untested and unsupported.
+CI runs the suite on `ubuntu-latest` and `windows-latest`. Deletion on Windows is not a
+plain `shutil.rmtree`: a file carrying the read-only attribute is made writable before the
+unlink is retried, paths longer than `MAX_PATH` (260 characters) are passed in the `\\?\`
+extended form, and a handle held by an antivirus or an indexer is retried a few times. A
+file that still cannot be removed is reported as `failed` with the Win32 error and its
+path, in the TUI and in `clean --json`. macOS is untested.
+
+## `go-binary` is a POSIX detection
+
+A Go binary is recognised by its magic bytes *and* an executable bit. Windows has no such
+bit, so the `go-binary` kind is never detected there: a false negative, never a false
+positive (an `.exe` is not deleted unless it sits under a known artifact directory).
 
 ## No built-in scheduler
 
@@ -69,5 +78,5 @@ guarantee you wanted to delete it. When in doubt, use `--trash`, or review in th
 
 ## Not on PyPI yet
 
-v0.1.0 is source-only: install from the Git repository. There is no release artifact, no
+v0.1.1 is source-only: install from the Git repository. There is no release artifact, no
 signed build, and no version pinning story beyond a commit SHA.
