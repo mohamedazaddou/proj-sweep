@@ -41,8 +41,11 @@ def set_tree_mtime(path: Path, timestamp: float) -> None:
         for child in path.iterdir():
             set_tree_mtime(child, timestamp)
         os.utime(path, (timestamp, timestamp))
-    else:
+    elif os.utime in os.supports_follow_symlinks:
         os.utime(path, (timestamp, timestamp), follow_symlinks=False)
+    else:
+        # Windows has no lstat-backed utime: the entry is never a symlink here anyway.
+        os.utime(path, (timestamp, timestamp))
 
 
 def build_tree(base: Path) -> TreeFixture:

@@ -96,12 +96,16 @@ def test_measure_does_not_follow_symlinks(tmp_path: Path) -> None:
     (artifact / "real.js").write_text("x" * 100)
     outside = tmp_path / "outside.bin"
     outside.write_bytes(b"y" * 12_345)
-    os.symlink(outside, artifact / "link")
+    link = artifact / "link"
+    os.symlink(outside, link)
 
     measured = measure_tree(artifact)
 
+    # The link is counted as one entry at its own size (the target path length on POSIX,
+    # 0 on Windows reparse points) and its 12 KB target is never walked.
     assert measured.file_count == 2
-    assert measured.size_bytes == 100 + len(str(outside))
+    assert measured.size_bytes == 100 + link.lstat().st_size
+    assert measured.size_bytes < outside.stat().st_size
 
 
 def test_symlinked_project_directory_is_not_followed(tmp_path: Path) -> None:
@@ -130,6 +134,10 @@ def test_gradle_build_is_attributed_to_gradle(tmp_path: Path) -> None:
     assert (artifact.kind, artifact.ecosystem, artifact.size_bytes) == ("build", "gradle", 2048)
 
 
+@pytest.mark.skipif(
+    os.name == "nt",
+    reason="Windows has no executable bit: go-binary detection is POSIX-only (see limits)",
+)
 def test_go_binaries_detected_by_magic_only(tmp_path: Path) -> None:
     project = tmp_path / "go-app"
     project.mkdir()
