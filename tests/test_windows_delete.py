@@ -130,7 +130,8 @@ def test_persistent_failure_is_reported_and_does_not_stop_the_rest(
     assert blocked.exists()
     assert sum(1 for status in statuses.values() if status == "deleted") == len(statuses) - 1
     failed = next(r for r in result.results if Path(r.path) == blocked)
-    assert str(blocked) in (failed.reason or "")
+    # OSError.__str__ repr-escapes the filename on Windows, so compare on the leaf name.
+    assert "target" in (failed.reason or "")
     assert "Access is denied" in (failed.reason or "")
 
 
