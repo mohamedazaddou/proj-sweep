@@ -115,7 +115,10 @@ def build_tree(base: Path) -> TreeFixture:
 
 @pytest.fixture
 def tree(tmp_path: Path) -> TreeFixture:
-    return build_tree(tmp_path)
+    # Resolved first: on Windows the temp directory can be handed out in its 8.3 short
+    # form ("RUNNER~1"), while the scanner resolves every root it is given — the two
+    # spellings would then never compare equal in the assertions below.
+    return build_tree(tmp_path.resolve())
 
 
 @pytest.fixture
