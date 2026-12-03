@@ -149,7 +149,10 @@ def test_scan_exports_json_and_csv(tree, tmp_path: Path) -> None:
 
 def test_scan_uses_configured_roots(tree, tmp_path: Path) -> None:
     config = tmp_path / "config.toml"
-    config.write_text(f'roots = ["{tree.root}"]\nmax_depth = 4\nstale_days = 30\n')
+    # json.dumps escapes backslashes: a Windows root pasted raw would be read as TOML
+    # escapes ("\Users" -> invalid \U hex value).
+    roots = json.dumps(str(tree.root))
+    config.write_text(f"roots = [{roots}]\nmax_depth = 4\nstale_days = 30\n")
 
     result = runner.invoke(app, ["scan", "--config", str(config), "--json"])
 
